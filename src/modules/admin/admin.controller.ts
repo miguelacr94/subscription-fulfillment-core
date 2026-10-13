@@ -14,6 +14,8 @@ import { AdminService, AdminCustomerSummary, AdminFulfillmentSummary, PlatformMe
 import { DispatchOrderDto } from './dtos/dispatch-order.dto';
 import { CreatePeriodDto } from './dtos/create-period.dto';
 import { ChangeUserRoleDto } from './dtos/change-user-role.dto';
+import { ReportIncidentDto } from './dtos/report-incident.dto';
+import { WarehouseOperationsService } from '@modules/fulfillment/application/services/warehouse-operations.service';
 import { JwtAuthGuard } from '@core/infrastructure/auth/guards/jwt-auth.guard';
 import { RolesGuard } from '@core/infrastructure/auth/guards/roles.guard';
 import { Roles } from '@core/infrastructure/auth/decorators/roles.decorator';
@@ -24,7 +26,10 @@ import { UserRole } from '@core/infrastructure/auth/roles.enum';
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly adminService: AdminService) {}
+  constructor(
+    private readonly adminService: AdminService,
+    private readonly warehouseService: WarehouseOperationsService,
+  ) {}
 
   // ==========================================
   // OPERACIONES PARA ADMIN Y SUPERADMIN
@@ -50,11 +55,50 @@ export class AdminController {
   @Post('fulfillments/:id/dispatch')
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Marcar despacho como enviado y asignar guía de transportadora' })
+  @ApiOperation({ summary: 'Marcar despacho individual como enviado y asignar guía' })
   @ApiResponse({ status: 200, description: 'Despacho actualizado a DISPATCHED' })
   @ApiResponse({ status: 404, description: 'Despacho no encontrado' })
   dispatchOrder(@Param('id') id: string, @Body() dto: DispatchOrderDto): AdminFulfillmentSummary {
     return this.adminService.dispatchFulfillment(id, dto);
+  }
+
+  // ==========================================
+  // OPERACIONES DE BODEGA Y LOGÍSTICA (ADMIN/SUPERADMIN)
+  // ==========================================
+
+  @Post('fulfillments/cutoff/:periodId')
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Ejecutar corte mensual de inventario para pasar cajitas a empaque (IN_PREPARATION)' })
+  @ApiResponse({ status: 200, description: 'Corte mensual ejecutado' })
+  async executeMonthlyCutoff(@Param('periodId') periodId: string) {
+    return this.warehouseService.executeMonthlyCutoff(periodId);
+  }
+
+  @Get('fulfillments/manifest/:periodId')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Obtener manifiesto de empaque cruzado con respuestas de encuesta de clientes' })
+  @ApiResponse({ status: 200, description: 'Manifiesto de empaque obtenido' })
+  async getPackingManifest(@Param('periodId') periodId: string) {
+    return this.warehouseService.getPackingManifest(periodId);
+  }
+
+  @Post('fulfillments/bulk-dispatch/:periodId')
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Generar guías masivas con transportadora y marcar órdenes como DISPATCHED' })
+  @ApiResponse({ status: 200, description: 'Despacho masivo completado' })
+  async executeBulkDispatch(@Param('periodId') periodId: string) {
+    return this.warehouseService.executeBulkDispatch(periodId);
+  }
+
+  @Post('fulfillments/:id/incident')
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Reportar incidente logístico o devolución de transportadora (RETURNED)' })
+  @ApiResponse({ status: 200, description: 'Incidente registrado exitosamente' })
+  async reportIncident(@Param('id') id: string, @Body() dto: ReportIncidentDto) {
+    return this.warehouseService.reportIncident(id, dto.reason);
   }
 
   @Post('periods')

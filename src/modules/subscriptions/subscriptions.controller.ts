@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Get,
+  Param,
   Body,
   UseGuards,
   HttpCode,
@@ -11,7 +12,24 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { CheckoutDto } from './infrastructure/dtos/checkout.dto';
-import { CheckoutSubscriptionUseCase, CheckoutSubscriptionOutput } from './application/use-cases/checkout-subscription.use-case';
+import { PauseSubscriptionDto } from './infrastructure/dtos/pause-subscription.dto';
+import { CancelSubscriptionDto } from './infrastructure/dtos/cancel-subscription.dto';
+import {
+  CheckoutSubscriptionUseCase,
+  CheckoutSubscriptionOutput,
+} from './application/use-cases/checkout-subscription.use-case';
+import {
+  PauseSubscriptionUseCase,
+  PauseSubscriptionOutput,
+} from './application/use-cases/pause-subscription.use-case';
+import {
+  ResumeSubscriptionUseCase,
+  ResumeSubscriptionOutput,
+} from './application/use-cases/resume-subscription.use-case';
+import {
+  CancelSubscriptionUseCase,
+  CancelSubscriptionOutput,
+} from './application/use-cases/cancel-subscription.use-case';
 import { JwtAuthGuard } from '@core/infrastructure/auth/guards/jwt-auth.guard';
 import { RolesGuard } from '@core/infrastructure/auth/guards/roles.guard';
 import { Roles } from '@core/infrastructure/auth/decorators/roles.decorator';
@@ -23,7 +41,12 @@ import { AuthenticatedUser } from '@core/infrastructure/auth/interfaces/jwt-payl
 @ApiTags('Subscriptions & Checkout')
 @Controller('subscriptions')
 export class SubscriptionsController {
-  constructor(private readonly checkoutUseCase: CheckoutSubscriptionUseCase) {}
+  constructor(
+    private readonly checkoutUseCase: CheckoutSubscriptionUseCase,
+    private readonly pauseUseCase: PauseSubscriptionUseCase,
+    private readonly resumeUseCase: ResumeSubscriptionUseCase,
+    private readonly cancelUseCase: CancelSubscriptionUseCase,
+  ) {}
 
   @Public()
   @Get('plans')
@@ -93,6 +116,96 @@ export class SubscriptionsController {
         expMonth: dto.paymentMethod.expMonth,
         expYear: dto.paymentMethod.expYear,
       },
+    });
+
+    if (!result.isSuccess) {
+      throw new BadRequestException(result.error?.message);
+    }
+
+    return result.getValue();
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.USER)
+  @Post(':id/pause')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Pausar temporalmente una suscripción activa hasta una fecha futura' })
+  @ApiResponse({ status: 200, description: 'Suscripción pausada con éxito' })
+  @ApiResponse({ status: 400, description: 'Operación no permitida o fecha inválida' })
+  async pauseSubscription(
+    @CurrentUser() user: AuthenticatedUser | undefined,
+    @Param('id') id: string,
+    @Body() dto: PauseSubscriptionDto,
+  ): Promise<PauseSubscriptionOutput> {
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+
+    const result = await this.pauseUseCase.execute({
+      subscriptionId: id,
+      customerId: user.userId,
+      resumeDate: new Date(dto.resumeDate),
+    });
+
+    if (!result.isSuccess) {
+      throw new BadRequestException(result.error?.message);
+    }
+
+    return result.getValue();
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.USER)
+  @Post(':id/resume')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Reanudar inmediatamente una suscripción que estaba en pausa' })
+  @ApiResponse({ status: 200, description: 'Suscripción reanudada con éxito' })
+  @ApiResponse({ status: 400, description: 'La suscripción no estaba en pausa' })
+  async resumeSubscription(
+    @CurrentUser() user: AuthenticatedUser | undefined,
+    @Param('id') id: string,
+  ): Promise<ResumeSubscriptionOutput> {
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+
+    const result = await this.resumeUseCase.execute({
+      subscriptionId: id,
+      customerId: user.userId,
+    });
+
+    if (!result.isSuccess) {
+      throw new BadRequestException(result.error?.message);
+    }
+
+    return result.getValue();
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.USER)
+  @Post(':id/cancel')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Cancelar renovación recurrente (sin afectar cajitas prepagadas o en preparación)',
+  })
+  @ApiResponse({ status: 200, description: 'Renovación recurrente cancelada' })
+  @ApiResponse({ status: 400, description: 'Error al cancelar' })
+  async cancelSubscription(
+    @CurrentUser() user: AuthenticatedUser | undefined,
+    @Param('id') id: string,
+    @Body() dto: CancelSubscriptionDto,
+  ): Promise<CancelSubscriptionOutput> {
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+
+    const result = await this.cancelUseCase.execute({
+      subscriptionId: id,
+      customerId: user.userId,
+      reason: dto.reason,
     });
 
     if (!result.isSuccess) {

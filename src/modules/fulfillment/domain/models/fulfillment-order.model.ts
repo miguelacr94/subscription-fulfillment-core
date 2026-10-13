@@ -140,4 +140,25 @@ export class FulfillmentOrder {
     this._deliveredAt = new Date();
     this._updatedAt = new Date();
   }
+
+  public markReturned(_reason: string): void {
+    if (this._status !== FulfillmentStatus.DISPATCHED) {
+      throw new InvalidFulfillmentOperationException(
+        `Solo un pedido despachado puede registrarse como devuelto/incidente. Estado actual: ${this._status}.`,
+      );
+    }
+    this._status = FulfillmentStatus.RETURNED;
+    this._updatedAt = new Date();
+  }
+
+  public cancel(): void {
+    if (this._status === FulfillmentStatus.DISPATCHED || this._status === FulfillmentStatus.DELIVERED) {
+      throw new InvalidFulfillmentOperationException(
+        `No se puede cancelar un pedido que ya fue despachado o entregado. Estado actual: ${this._status}.`,
+      );
+    }
+    this._status = FulfillmentStatus.CANCELLED;
+    this._updatedAt = new Date();
+  }
 }
+
