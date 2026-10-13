@@ -1,4 +1,7 @@
 services:
+  # ============================================================================
+  # SERVICIO 1: Base de Datos Relacional PostgreSQL 16
+  # ============================================================================
   postgres:
     image: postgres:16-alpine
     container_name: procode-postgres
@@ -11,12 +14,17 @@ services:
       - "${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      # Migración inicial automática al crear la base de datos
+      - ./src/core/infrastructure/database/migrations/001_initial_schema.sql:/docker-entrypoint-initdb.d/001_initial_schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-procode_user} -d ${DB_NAME:-procode_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
 
+  # ============================================================================
+  # SERVICIO 2: Broker de Mensajes y Colas RabbitMQ 3.13 con UI de Gestión
+  # ============================================================================
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     container_name: procode-rabbitmq
@@ -34,6 +42,35 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # ============================================================================
+  # SERVICIO 3: API Backend NestJS (Procode Subscriptions)
+  # ============================================================================
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: procode-api
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-procode_user}
+      DB_PASSWORD: ${DB_PASSWORD:-procode_secret_pass}
+      DB_NAME: ${DB_NAME:-procode_db}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-procode_mq}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-procode_mq_secret}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 
 volumes:
   pgdata:
