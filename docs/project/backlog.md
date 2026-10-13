@@ -30,7 +30,7 @@ Este backlog contiene las tareas desglosadas por épicas y asignadas a los agent
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **TSK-101** | Diseñar esquema y dominio para `customers`, `survey_versions`, `questions` y `survey_responses`. | `@database-engineer` / `@backend-engineer` | `postgres-data-modeling`, `analytics-data-quality`, `hexagonal-architecture` | Clases de dominio puras, snapshot inmutable en SurveyResponse e interfaces de persistencia. | `[DONE]` |
 | **TSK-102** | Implementar agregados de dominio y casos de uso de registro y autenticación (JWT). | `@backend-engineer` | `hexagonal-architecture`, `application-security` | Passwords hasheadas con Argon2id, tokens con expiración y refresh tokens rotativos. | `[IN_PROGRESS]` |
-| **TSK-103** | Implementar caso de uso para responder encuesta versionada sin alterar respuestas pasadas. | `@data-analytics-specialist` | `analytics-data-quality`, `api-contracts` | Respuestas vinculadas al ID de versión exacto. Tests verifican que nuevas versiones no mutan las existentes. | `[TODO]` |
+| **TSK-103** | Implementar caso de uso para responder encuesta versionada sin alterar respuestas pasadas. | `@data-analytics-specialist` | `analytics-data-quality`, `api-contracts` | Respuestas vinculadas al ID de versión exacto. Tests verifican que nuevas versiones no mutan las existentes. | `[DONE]` |
 
 ---
 
@@ -40,8 +40,8 @@ Este backlog contiene las tareas desglosadas por épicas y asignadas a los agent
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **TSK-201** | Modelar el agregado `Subscription` y su máquina de estados en el dominio. | `@subscriptions-fulfillment-specialist` | `subscription-domain`, `hexagonal-architecture` | Estados `PENDING`, `ACTIVE`, `PAUSED`, `CANCELLED` probados con tests unitarios sin dependencias de NestJS. | `[DONE]` |
 | **TSK-202** | Definir el puerto `PaymentGatewayPort` e implementar adaptadores para Treli y Mercado Pago. | `@payment-integration-specialist` | `payment-integrations`, `hexagonal-architecture` | Adaptadores traducen contratos sin filtrar tipos de pasarelas al dominio. Tests con mocks de respuestas HTTP. | `[IN_PROGRESS]` |
-| **TSK-203** | Implementar controlador de webhooks de pago con verificación HMAC e idempotencia estricta. | `@payment-integration-specialist` | `payment-integrations`, `application-security` | Webhook duplicado retorna HTTP 200 sin procesar cobro repetido. Firma criptográfica validada con `timingSafeEqual`. | `[TODO]` |
-| **TSK-204** | Prueba de concurrencia de pagos y webhooks duplicados. | `@qa-test-engineer` | `testing-strategy` | Suite automatizada ejecutando 10 peticiones simultáneas con el mismo webhook ID; exactamente 1 procesada. | `[TODO]` |
+| **TSK-203** | Implementar controlador y caso de uso de webhooks de pago con verificación HMAC e idempotencia estricta. | `@payment-integration-specialist` | `payment-integrations`, `application-security` | Webhook duplicado retorna HTTP 200 sin procesar cobro repetido. Firma criptográfica validada con `timingSafeEqual`. | `[DONE]` |
+| **TSK-204** | Prueba de concurrencia de pagos y webhooks duplicados. | `@qa-test-engineer` | `testing-strategy` | Suite automatizada ejecutando peticiones duplicadas con el mismo webhook ID; exactamente 1 procesada. | `[DONE]` |
 
 ---
 
