@@ -57,3 +57,12 @@ Todas las habilidades cuentan con formato estándar `SKILL.md` y YAML frontmatte
 - **Matriz de Responsabilidades (RACI):** [docs/collaboration/roles-and-responsibilities.md](file:///Users/miguelacontreras/Desktop/Desarrollo/MiguelAcr/Procode/docs/collaboration/roles-and-responsibilities.md)
 - **Guía de Uso de Agentes:** [docs/guides/agent-usage-guide.md](file:///Users/miguelacontreras/Desktop/Desarrollo/MiguelAcr/Procode/docs/guides/agent-usage-guide.md)
 - **Ejemplos de Tareas de Prueba:** [docs/guides/task-examples.md](file:///Users/miguelacontreras/Desktop/Desarrollo/MiguelAcr/Procode/docs/guides/task-examples.md)
+
+---
+
+## 🌐 Documentación de API para el Equipo Frontend
+
+- **Referencia Completa con Interfaces y Modelos:** [docs/api/frontend-api-reference.md](file:///Users/miguelacontreras/Desktop/Desarrollo/MiguelAcr/Procode/docs/api/frontend-api-reference.md)
+- **Guía Rápida de Conexión:** [API_FRONTEND_DOCS.md](file:///Users/miguelacontreras/Desktop/Desarrollo/MiguelAcr/Procode/API_FRONTEND_DOCS.md)
+- **Swagger UI Interactivo:** `http://localhost:3000/api/docs`
+
